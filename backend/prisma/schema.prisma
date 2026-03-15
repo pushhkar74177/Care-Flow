@@ -1,0 +1,187 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  name      String
+  role      UserRole
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  // Relationships
+  doctor    Doctor?
+  patient   Patient?
+  pharmacist Pharmacist?
+}
+
+enum UserRole {
+  ADMIN
+  DOCTOR
+  PATIENT
+  PHARMACIST
+}
+
+model Doctor {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty       String
+  experience      Int      // years
+  bio             String?
+  avatar          String?
+  isActive        Boolean  @default(true)
+  status          DoctorStatus @default(AVAILABLE)
+  rating          Float    @default(0)
+  totalRatings    Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relationships
+  appointments    Appointment[]
+  reviews         Review[]
+}
+
+enum DoctorStatus {
+  AVAILABLE
+  BUSY
+  ON_LEAVE
+}
+
+model Patient {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age       Int
+  gender    String
+  phone     String
+  address   String?
+  medicalHistory String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  reviews       Review[]
+}
+
+model Pharmacist {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Appointment {
+  id            String   @id @default(cuid())
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String
+  doctor        Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date          DateTime
+  status        AppointmentStatus @default(PENDING)
+  notes         String?
+  followUpRequired Boolean @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relationships
+  prescription  Prescription?
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([date])
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Prescription {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relationships
+  medicines     PrescriptionMedicine[]
+
+  @@index([patientId])
+}
+
+model Medicine {
+  id                  String   @id @default(cuid())
+  name                String
+  category            String
+  stock               Int
+  status              MedicineStatus
+  price               Float
+  prescriptionRequired Boolean
+  demand              Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Relationships
+  prescriptions       PrescriptionMedicine[]
+}
+
+enum MedicineStatus {
+  IN_STOCK
+  OUT_OF_STOCK
+  RESTOCKING
+}
+
+model PrescriptionMedicine {
+  id            String   @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medicineId    String
+  medicine      Medicine @relation(fields: [medicineId], references: [id])
+  quantity      Int
+  instructions  String?
+  createdAt     DateTime @default(now())
+
+  @@unique([prescriptionId, medicineId])
+  @@index([medicineId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  rating    Int      // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([doctorId])
+  @@index([patientId])
+}
+
+model Specialty {
+  id   String @id @default(cuid())
+  name String @unique
+}

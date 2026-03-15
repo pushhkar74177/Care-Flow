@@ -1,0 +1,115 @@
+# ⚡ PostgreSQL Installation - QUICK START
+
+## 📥 What You Need to Do
+
+Since PostgreSQL requires interactive setup for the password, follow these exact steps:
+
+### Step 1: Download
+- **Go to:** https://www.postgresql.org/download/windows/
+- **Click:** "Download the installer"  
+- **Select:** PostgreSQL 15 (64-bit)
+- **Save** the file
+
+### Step 2: Install
+- **Run** the `.exe` installer
+- **Password:** `postgres123` (write this down!)
+- **Port:** `5432` (default, don't change)
+- **Accept** all other defaults
+- **Wait** for installation to complete
+
+### Step 3: Verify
+Open PowerShell and run:
+```powershell
+psql --version
+```
+
+Should show: `psql (PostgreSQL) 15.x`
+
+---
+
+## 🔧 After Installation
+
+### Step 1: Create Database
+```powershell
+psql -U postgres
+```
+
+Enter password: `postgres123`
+
+Then type:
+```sql
+CREATE DATABASE careflow_hub;
+\q
+```
+
+### Step 2: Configure Backend
+
+**File:** `backend/.env`
+
+Add this line (replace `postgres123` if you used different password):
+```env
+DATABASE_URL="postgresql://postgres:postgres123@localhost:5432/careflow_hub"
+PORT=3000
+JWT_SECRET="hospital-secret-key-2026"
+FRONTEND_URL="http://localhost:8080"
+```
+
+### Step 3: Setup Backend
+```powershell
+cd backend
+bun install
+bun run prisma:migrate
+bun run seed
+```
+
+### Step 4: Run Backend
+```powershell
+bun run dev
+```
+
+You should see:
+```
+Server running on port 3000
+http://localhost:3000/api
+✅ Ready!
+```
+
+---
+
+## 🆘 If Something Goes Wrong
+
+### "psql" command not found
+```powershell
+$env:Path += ";C:\Program Files\PostgreSQL\15\bin"
+psql --version
+```
+
+### Can't create database
+1. Make sure PostgreSQL is running (check Services)
+2. Try resetting: Just run the installer again if needed
+
+### Migration fails
+```powershell
+psql -U postgres
+DROP DATABASE careflow_hub;
+CREATE DATABASE careflow_hub;
+\q
+cd backend
+bun run prisma:migrate
+```
+
+---
+
+## ✅ Done!
+
+When you have PostgreSQL running and configured:
+
+1. **Tell me:** "PostgreSQL is ready"
+2. **I'll help with:** Backend setup & testing
+3. **Then:** Implement all 4 dashboards
+
+---
+
+**🔗 Download PostgreSQL:** https://www.postgresql.org/download/windows/
+
+**Need help?** Check `POSTGRESQL_MANUAL_INSTALL.md` for detailed steps
