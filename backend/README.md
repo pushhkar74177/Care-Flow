@@ -355,4 +355,4 @@ This project is part of CareFlow Hub Hospital Management System.
 
 ---
 
-**Questions?** Check the main [SETUP_GUIDE.md](../SETUP_GUIDE.md) in the project root.
+**Questions?** Check the main [SETUP_GUIDE.md](../docs/SETUP_GUIDE.md) in the docs folder.

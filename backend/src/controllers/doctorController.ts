@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth.js';
 
@@ -15,7 +16,7 @@ export const getAllDoctors = async (req: AuthRequest, res: Response) => {
       where,
       include: {
         user: {
-          select: { name: true, email: true },
+          select: { name: true, email: true, avatar: true },
         },
       },
       orderBy: { rating: 'desc' },
@@ -37,7 +38,7 @@ export const getDoctorById = async (req: AuthRequest, res: Response) => {
       where: { id },
       include: {
         user: {
-          select: { name: true, email: true },
+          select: { name: true, email: true, avatar: true },
         },
         reviews: {
           include: {
@@ -71,7 +72,7 @@ export const getDoctorByUserId = async (req: AuthRequest, res: Response) => {
       where: { userId },
       include: {
         user: {
-          select: { name: true, email: true },
+          select: { name: true, email: true, avatar: true },
         },
       },
     });
@@ -133,20 +134,47 @@ export const addDoctor = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Only admins can add doctors' });
     }
 
-    const { userId, specialty, experience, bio, avatar } = req.body;
+    const { name, email, password, specialty, experience, bio, avatar } = req.body;
 
-    if (!userId || !specialty || experience === undefined) {
+    if (!name || !email || !password || !specialty || experience === undefined) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const doctor = await prisma.doctor.create({
-      data: {
-        userId,
-        specialty,
-        experience,
-        bio: bio || '',
-        avatar: avatar || '',
-      },
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existingUser) {
+      return res.status(400).json({ error: 'A user with this email already exists' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const doctor = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          name,
+          email,
+          password: hashedPassword,
+          avatar: avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
+          role: 'DOCTOR',
+        },
+      });
+
+      return tx.doctor.create({
+        data: {
+          userId: user.id,
+          specialty,
+          experience: Number(experience),
+          bio: bio || '',
+          avatar: avatar || '',
+        },
+        include: {
+          user: {
+            select: { name: true, email: true, avatar: true },
+          },
+        },
+      });
     });
 
     return res.status(201).json(doctor);

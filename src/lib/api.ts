@@ -38,9 +38,14 @@ export default apiClient;
 export const authAPI = {
   login: (email: string, password: string) =>
     apiClient.post('/auth/login', { email, password }),
-  register: (email: string, password: string, name: string) =>
-    apiClient.post('/auth/register', { email, password, name }),
+  register: (data: ApiPayload) =>
+    apiClient.post('/auth/register', data),
   getCurrentUser: () => apiClient.get('/auth/me'),
+};
+
+export const profileAPI = {
+  getMyProfile: () => apiClient.get('/profile'),
+  updateMyProfile: (data: ApiPayload) => apiClient.put('/profile', data),
 };
 
 // Doctor API
@@ -97,4 +102,8 @@ export const prescriptionAPI = {
   getAllPrescriptions: () => apiClient.get('/prescriptions'),
   createPrescription: (data: ApiPayload) => apiClient.post('/prescriptions', data),
   getPrescriptionById: (id: string) => apiClient.get(`/prescriptions/${id}`),
+  getPatientPrescriptionRequests: () => apiClient.get('/prescriptions/requests/patient'),
+  getAllPrescriptionRequests: () => apiClient.get('/prescriptions/requests'),
+  createPrescriptionRequest: (data: ApiPayload) => apiClient.post('/prescriptions/requests', data),
+  updatePrescriptionRequest: (id: string, data: ApiPayload) => apiClient.patch(`/prescriptions/requests/${id}`, data),
 };

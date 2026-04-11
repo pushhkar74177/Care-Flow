@@ -15,6 +15,7 @@ model User {
   email     String     @unique
   password  String
   name      String
+  avatar    String?
   role      UserRole
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
@@ -50,6 +51,7 @@ model Doctor {
   // Relationships
   appointments    Appointment[]
   reviews         Review[]
+  prescriptionRequests PrescriptionRequest[]
 }
 
 enum DoctorStatus {
@@ -74,6 +76,7 @@ model Patient {
   appointments  Appointment[]
   prescriptions Prescription[]
   reviews       Review[]
+  prescriptionRequests PrescriptionRequest[]
 }
 
 model Pharmacist {
@@ -144,6 +147,7 @@ model Medicine {
 
   // Relationships
   prescriptions       PrescriptionMedicine[]
+  prescriptionRequestItems PrescriptionRequestItem[]
 }
 
 enum MedicineStatus {
@@ -184,4 +188,58 @@ model Review {
 model Specialty {
   id   String @id @default(cuid())
   name String @unique
+}
+
+model PrescriptionRequest {
+  id              String   @id @default(cuid())
+  patientId       String
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId        String
+  doctor          Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  fulfillmentType FulfillmentType
+  fullName        String?
+  phone           String?
+  addressLine1    String?
+  addressLine2    String?
+  city            String?
+  state           String?
+  pincode         String?
+  subTotal        Float
+  cgst            Float
+  sgst            Float
+  total           Float
+  status          PrescriptionRequestStatus @default(PENDING)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  items           PrescriptionRequestItem[]
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([status])
+}
+
+model PrescriptionRequestItem {
+  id                    String   @id @default(cuid())
+  prescriptionRequestId String
+  prescriptionRequest   PrescriptionRequest @relation(fields: [prescriptionRequestId], references: [id], onDelete: Cascade)
+  medicineId            String
+  medicine              Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  quantity              Int
+  price                 Float
+  createdAt             DateTime @default(now())
+
+  @@index([prescriptionRequestId])
+  @@index([medicineId])
+}
+
+enum PrescriptionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum FulfillmentType {
+  TAKEAWAY
+  DELIVERY
 }

@@ -4,24 +4,118 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 const specialties = [
-  'Cardiology', 'Dermatology', 'Endocrinology', 'Gastroenterology',
-  'Neurology', 'Oncology', 'Ophthalmology', 'Orthopedics',
-  'Pediatrics', 'Psychiatry'
+  'Cardiology',
+  'Dermatology',
+  'Endocrinology',
+  'Gastroenterology',
+  'Neurology',
+  'Oncology',
+  'Ophthalmology',
+  'Orthopedics',
+  'Pediatrics',
+  'Psychiatry',
 ];
 
-const doctorNames = [
-  'Dr. Michael Carter', 'Dr. Lisa Thompson', 'Dr. David Kim', 'Dr. Rachel Green',
-  'Dr. John Martinez', 'Dr. Amanda Foster', 'Dr. William Chen', 'Dr. Sofia Patel',
-  'Dr. Thomas Brown', 'Dr. Jennifer Lee', 'Dr. Andrew Wilson', 'Dr. Maria Garcia',
-  'Dr. Christopher Jones', 'Dr. Sarah Ahmed', 'Dr. Daniel Park', 'Dr. Emma Roberts',
-  'Dr. Matthew Taylor', 'Dr. Olivia Singh', 'Dr. Ryan Anderson', 'Dr. Natalie Wright'
+const doctorProfiles = [
+  { name: 'Dr. John Martinez', email: 'john.martinez@hospital.com', specialty: 'Endocrinology', status: 'AVAILABLE', experience: 24, rating: 4.9, totalRatings: 38 },
+  { name: 'Dr. Emma Roberts', email: 'emma.roberts@hospital.com', specialty: 'Orthopedics', status: 'AVAILABLE', experience: 11, rating: 4.9, totalRatings: 163 },
+  { name: 'Dr. Andrew Wilson', email: 'andrew.wilson@hospital.com', specialty: 'Oncology', status: 'AVAILABLE', experience: 21, rating: 4.9, totalRatings: 33 },
+  { name: 'Dr. Thomas Brown', email: 'thomas.brown@hospital.com', specialty: 'Neurology', status: 'AVAILABLE', experience: 23, rating: 4.9, totalRatings: 69 },
+  { name: 'Dr. Michael Carter', email: 'michael.carter@hospital.com', specialty: 'Cardiology', status: 'AVAILABLE', experience: 23, rating: 4.8, totalRatings: 71 },
+  { name: 'Dr. Maria Garcia', email: 'maria.garcia@hospital.com', specialty: 'Oncology', status: 'AVAILABLE', experience: 20, rating: 4.8, totalRatings: 147 },
+  { name: 'Dr. Sarah Ahmed', email: 'sarah.ahmed@hospital.com', specialty: 'Ophthalmology', status: 'AVAILABLE', experience: 12, rating: 4.8, totalRatings: 165 },
+  { name: 'Dr. Matthew Taylor', email: 'matthew.taylor@hospital.com', specialty: 'Pediatrics', status: 'AVAILABLE', experience: 5, rating: 4.7, totalRatings: 123 },
+  { name: 'Dr. William Chen', email: 'william.chen@hospital.com', specialty: 'Gastroenterology', status: 'AVAILABLE', experience: 11, rating: 4.6, totalRatings: 147 },
+  { name: 'Dr. Ryan Anderson', email: 'ryan.anderson@hospital.com', specialty: 'Psychiatry', status: 'AVAILABLE', experience: 19, rating: 4.6, totalRatings: 66 },
+  { name: 'Dr. David Kim', email: 'david.kim@hospital.com', specialty: 'Dermatology', status: 'AVAILABLE', experience: 20, rating: 4.5, totalRatings: 98 },
+  { name: 'Dr. Christopher Jones', email: 'christopher.jones@hospital.com', specialty: 'Ophthalmology', status: 'AVAILABLE', experience: 18, rating: 4.3, totalRatings: 79 },
+  { name: 'Dr. Natalie Wright', email: 'natalie.wright@hospital.com', specialty: 'Psychiatry', status: 'AVAILABLE', experience: 22, rating: 4.2, totalRatings: 119 },
+  { name: 'Dr. Jennifer Lee', email: 'jennifer.lee@hospital.com', specialty: 'Neurology', status: 'AVAILABLE', experience: 21, rating: 4.2, totalRatings: 171 },
+  { name: 'Dr. Sofia Patel', email: 'sofia.patel@hospital.com', specialty: 'Gastroenterology', status: 'AVAILABLE', experience: 22, rating: 4.1, totalRatings: 92 },
+  { name: 'Dr. Olivia Singh', email: 'olivia.singh@hospital.com', specialty: 'Pediatrics', status: 'AVAILABLE', experience: 10, rating: 4.1, totalRatings: 82 },
+  { name: 'Dr. Daniel Park', email: 'daniel.park@hospital.com', specialty: 'Orthopedics', status: 'AVAILABLE', experience: 10, rating: 3.9, totalRatings: 72 },
+  { name: 'Dr. Lisa Thompson', email: 'lisa.thompson@hospital.com', specialty: 'Cardiology', status: 'AVAILABLE', experience: 7, rating: 3.9, totalRatings: 129 },
+  { name: 'Dr. Amanda Foster', email: 'amanda.foster@hospital.com', specialty: 'Endocrinology', status: 'AVAILABLE', experience: 5, rating: 3.8, totalRatings: 95 },
+  { name: 'Dr. Rachel Green', email: 'rachel.green@hospital.com', specialty: 'Dermatology', status: 'AVAILABLE', experience: 16, rating: 3.8, totalRatings: 88 },
+] as const;
+
+const medicines = [
+  { name: 'Amoxicillin 500mg', category: 'Antibiotics', stock: 450, price: 12.99, prescriptionRequired: true, demand: 85 },
+  { name: 'Metformin 850mg', category: 'Antidiabetics', stock: 320, price: 8.5, prescriptionRequired: true, demand: 72 },
+  { name: 'Lisinopril 10mg', category: 'Antihypertensives', stock: 200, price: 15, prescriptionRequired: true, demand: 65 },
+  { name: 'Omeprazole 20mg', category: 'Gastrointestinal', stock: 0, price: 9.75, prescriptionRequired: true, demand: 90 },
+  { name: 'Atorvastatin 20mg', category: 'Statins', stock: 180, price: 22, prescriptionRequired: true, demand: 55 },
+  { name: 'Ibuprofen 400mg', category: 'Pain Relief', stock: 15, price: 6.5, prescriptionRequired: false, demand: 95 },
+  { name: 'Cetirizine 10mg', category: 'Antihistamines', stock: 500, price: 5.25, prescriptionRequired: false, demand: 40 },
+  { name: 'Azithromycin 250mg', category: 'Antibiotics', stock: 0, price: 18, prescriptionRequired: true, demand: 78 },
+  { name: 'Salbutamol Inhaler', category: 'Respiratory', stock: 75, price: 28, prescriptionRequired: true, demand: 60 },
+  { name: 'Paracetamol 500mg', category: 'Pain Relief', stock: 800, price: 3.99, prescriptionRequired: false, demand: 98 },
+  { name: 'Ciprofloxacin 500mg', category: 'Antibiotics', stock: 25, price: 14.5, prescriptionRequired: true, demand: 45 },
+  { name: 'Diazepam 5mg', category: 'Sedatives', stock: 100, price: 11, prescriptionRequired: true, demand: 30 },
 ];
+
+const doctorPasswordPlain = 'doctor123';
+
+const getAvatar = (name: string) =>
+  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name || 'User')}`;
+
+const getMedicineStatus = (stock: number) => {
+  if (stock === 0) return MedicineStatus.OUT_OF_STOCK;
+  if (stock < 50) return MedicineStatus.RESTOCKING;
+  return MedicineStatus.IN_STOCK;
+};
+
+async function findExistingDoctorUser(index: number, name: string, email: string) {
+  const genericEmail = `doctor${index + 1}@hospital.com`;
+
+  const byEmail = await prisma.user.findUnique({ where: { email } });
+  if (byEmail) return byEmail;
+
+  const byGenericEmail = await prisma.user.findUnique({ where: { email: genericEmail } });
+  if (byGenericEmail) return byGenericEmail;
+
+  return prisma.user.findFirst({
+    where: {
+      role: 'DOCTOR',
+      name,
+    },
+  });
+}
+
+async function ensureAppointmentForDoctor(params: {
+  doctorId: string;
+  patientId: string;
+  date: Date;
+  status: 'PENDING' | 'CONFIRMED';
+  notes?: string;
+}) {
+  const { doctorId, patientId, date, status, notes } = params;
+
+  const existing = await prisma.appointment.findFirst({
+    where: {
+      doctorId,
+      patientId,
+      status,
+    },
+  });
+
+  if (existing) return existing;
+
+  return prisma.appointment.create({
+    data: {
+      doctorId,
+      patientId,
+      date,
+      status,
+      notes,
+    },
+  });
+}
 
 async function main() {
-  console.log('🌱 Starting database seed...');
+  console.log('Starting database seed...');
 
-  // Create specialties
-  console.log('📚 Creating specialties...');
+  console.log('Creating specialties...');
   for (const specialty of specialties) {
     await prisma.specialty.upsert({
       where: { name: specialty },
@@ -30,150 +124,185 @@ async function main() {
     });
   }
 
-  // Create admin user
-  console.log('👨‍💼 Creating admin user...');
+  console.log('Creating admin user...');
   const adminPassword = await bcrypt.hash('admin123', 10);
-  let adminUser = await prisma.user.findUnique({
+  const adminUser = await prisma.user.upsert({
     where: { email: 'admin@hospital.com' },
+    update: {
+      password: adminPassword,
+      name: 'Sarah Mitchell',
+      avatar: getAvatar('Sarah Mitchell'),
+      role: 'ADMIN',
+    },
+    create: {
+      email: 'admin@hospital.com',
+      password: adminPassword,
+      name: 'Sarah Mitchell',
+      avatar: getAvatar('Sarah Mitchell'),
+      role: 'ADMIN',
+    },
   });
-  if (!adminUser) {
-    adminUser = await prisma.user.create({
-      data: {
-        email: 'admin@hospital.com',
-        password: adminPassword,
-        name: 'Sarah Mitchell',
-        role: 'ADMIN',
-      },
-    });
-  }
 
-  // Create pharmacist user
-  console.log('💊 Creating pharmacist user...');
+  console.log(`Admin ready: ${adminUser.email}`);
+
+  console.log('Creating pharmacist user...');
   const pharmacistPassword = await bcrypt.hash('pharm123', 10);
-  let pharmacistUser = await prisma.user.findUnique({
+  const pharmacistUser = await prisma.user.upsert({
     where: { email: 'pharmacy@hospital.com' },
+    update: {
+      password: pharmacistPassword,
+      name: 'Robert Chen',
+      avatar: getAvatar('Robert Chen'),
+      role: 'PHARMACIST',
+    },
+    create: {
+      email: 'pharmacy@hospital.com',
+      password: pharmacistPassword,
+      name: 'Robert Chen',
+      avatar: getAvatar('Robert Chen'),
+      role: 'PHARMACIST',
+    },
   });
-  if (!pharmacistUser) {
-    pharmacistUser = await prisma.user.create({
-      data: {
-        email: 'pharmacy@hospital.com',
-        password: pharmacistPassword,
-        name: 'Robert Chen',
-        role: 'PHARMACIST',
+
+  await prisma.pharmacist.upsert({
+    where: { userId: pharmacistUser.id },
+    update: { isActive: true },
+    create: { userId: pharmacistUser.id },
+  });
+
+  console.log('Creating patient users...');
+  const patientPassword = await bcrypt.hash('patient123', 10);
+  const patientInputs = [
+    {
+      email: 'patient@hospital.com',
+      name: 'James Wilson',
+      age: 34,
+      gender: 'Male',
+      phone: '555-0101',
+      address: '123 Main St',
+    },
+    {
+      email: 'emily@hospital.com',
+      name: 'Emily Davis',
+      age: 28,
+      gender: 'Female',
+      phone: '555-0102',
+      address: '456 Oak Ave',
+    },
+  ];
+
+  const createdPatients = [];
+
+  for (const patientInput of patientInputs) {
+    const patientUser = await prisma.user.upsert({
+      where: { email: patientInput.email },
+      update: {
+        password: patientPassword,
+        name: patientInput.name,
+        avatar: getAvatar(patientInput.name),
+        role: 'PATIENT',
+      },
+      create: {
+        email: patientInput.email,
+        password: patientPassword,
+        name: patientInput.name,
+        avatar: getAvatar(patientInput.name),
+        role: 'PATIENT',
       },
     });
-    await prisma.pharmacist.create({
-      data: { userId: pharmacistUser.id },
+
+    const patient = await prisma.patient.upsert({
+      where: { userId: patientUser.id },
+      update: {
+        age: patientInput.age,
+        gender: patientInput.gender,
+        phone: patientInput.phone,
+        address: patientInput.address,
+      },
+      create: {
+        userId: patientUser.id,
+        age: patientInput.age,
+        gender: patientInput.gender,
+        phone: patientInput.phone,
+        address: patientInput.address,
+      },
     });
+
+    createdPatients.push(patient);
   }
 
-  // Create patient users
-  console.log('🏥 Creating patient users...');
-  const patientPassword = await bcrypt.hash('patient123', 10);
-  const patientEmails = ['patient@hospital.com', 'emily@hospital.com'];
-  const patientNames = ['James Wilson', 'Emily Davis'];
-
-  for (let i = 0; i < patientEmails.length; i++) {
-    let patientUser = await prisma.user.findUnique({
-      where: { email: patientEmails[i] },
-    });
-    if (!patientUser) {
-      patientUser = await prisma.user.create({
-        data: {
-          email: patientEmails[i],
-          password: patientPassword,
-          name: patientNames[i],
-          role: 'PATIENT',
-        },
-      });
-      await prisma.patient.create({
-        data: {
-          userId: patientUser.id,
-          age: i === 0 ? 34 : 28,
-          gender: i === 0 ? 'Male' : 'Female',
-          phone: `555-010${i + 1}`,
-          address: i === 0 ? '123 Main St' : '456 Oak Ave',
-        },
-      });
-    }
-  }
-
-  // Create doctor users
-  console.log('👨‍⚕️ Creating doctor users...');
-  const doctorPassword = await bcrypt.hash('doctor123', 10);
+  console.log('Creating doctor users...');
+  const doctorPassword = await bcrypt.hash(doctorPasswordPlain, 10);
   const createdDoctors = [];
 
-  for (let i = 0; i < doctorNames.length; i++) {
-    const email = `doctor${i + 1}@hospital.com`;
-    let doctorUser = await prisma.user.findUnique({
-      where: { email },
-    });
-    if (!doctorUser) {
-      doctorUser = await prisma.user.create({
-        data: {
-          email,
-          password: doctorPassword,
-          name: doctorNames[i],
-          role: 'DOCTOR',
-        },
-      });
-    }
+  for (let index = 0; index < doctorProfiles.length; index += 1) {
+    const profile = doctorProfiles[index];
+    const existingUser = await findExistingDoctorUser(index, profile.name, profile.email);
 
-    let doctor = await prisma.doctor.findUnique({
+    const doctorUser = existingUser
+      ? await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            email: profile.email,
+            password: doctorPassword,
+            name: profile.name,
+            avatar: getAvatar(profile.name),
+            role: 'DOCTOR',
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            email: profile.email,
+            password: doctorPassword,
+            name: profile.name,
+            avatar: getAvatar(profile.name),
+            role: 'DOCTOR',
+          },
+        });
+
+    const doctor = await prisma.doctor.upsert({
       where: { userId: doctorUser.id },
+      update: {
+        specialty: profile.specialty,
+        experience: profile.experience,
+        bio: `Experienced ${profile.specialty.toLowerCase()} specialist focused on precise diagnosis, thoughtful care plans, and strong patient communication.`,
+        avatar: getAvatar(profile.name),
+        isActive: true,
+        status: profile.status,
+        rating: profile.rating,
+        totalRatings: profile.totalRatings,
+      },
+      create: {
+        userId: doctorUser.id,
+        specialty: profile.specialty,
+        experience: profile.experience,
+        bio: `Experienced ${profile.specialty.toLowerCase()} specialist focused on precise diagnosis, thoughtful care plans, and strong patient communication.`,
+        avatar: getAvatar(profile.name),
+        isActive: true,
+        status: profile.status,
+        rating: profile.rating,
+        totalRatings: profile.totalRatings,
+      },
     });
-    if (!doctor) {
-      doctor = await prisma.doctor.create({
-        data: {
-          userId: doctorUser.id,
-          specialty: specialties[Math.floor(i / 2)],
-          experience: 5 + Math.floor(Math.random() * 20),
-          bio: `Experienced ${specialties[Math.floor(i / 2)].toLowerCase()} specialist with deep expertise in patient care.`,
-          avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(doctorNames[i])}`,
-          rating: +(3.5 + Math.random() * 1.5).toFixed(1),
-          totalRatings: 20 + Math.floor(Math.random() * 180),
-        },
-      });
-    }
+
     createdDoctors.push(doctor);
   }
 
-  // Create medicines
-  console.log('💉 Creating medicines...');
-  const medicines = [
-    { name: 'Amoxicillin 500mg', category: 'Antibiotics', stock: 450, price: 12.99, prescriptionRequired: true, demand: 85 },
-    { name: 'Metformin 850mg', category: 'Antidiabetics', stock: 320, price: 8.50, prescriptionRequired: true, demand: 72 },
-    { name: 'Lisinopril 10mg', category: 'Antihypertensives', stock: 200, price: 15.00, prescriptionRequired: true, demand: 65 },
-    { name: 'Omeprazole 20mg', category: 'Gastrointestinal', stock: 0, price: 9.75, prescriptionRequired: true, demand: 90 },
-    { name: 'Atorvastatin 20mg', category: 'Statins', stock: 180, price: 22.00, prescriptionRequired: true, demand: 55 },
-    { name: 'Ibuprofen 400mg', category: 'Pain Relief', stock: 15, price: 6.50, prescriptionRequired: false, demand: 95 },
-    { name: 'Cetirizine 10mg', category: 'Antihistamines', stock: 500, price: 5.25, prescriptionRequired: false, demand: 40 },
-    { name: 'Azithromycin 250mg', category: 'Antibiotics', stock: 0, price: 18.00, prescriptionRequired: true, demand: 78 },
-    { name: 'Salbutamol Inhaler', category: 'Respiratory', stock: 75, price: 28.00, prescriptionRequired: true, demand: 60 },
-    { name: 'Paracetamol 500mg', category: 'Pain Relief', stock: 800, price: 3.99, prescriptionRequired: false, demand: 98 },
-    { name: 'Ciprofloxacin 500mg', category: 'Antibiotics', stock: 25, price: 14.50, prescriptionRequired: true, demand: 45 },
-    { name: 'Diazepam 5mg', category: 'Sedatives', stock: 100, price: 11.00, prescriptionRequired: true, demand: 30 },
-  ];
-
-  for (const med of medicines) {
+  console.log('Creating medicines...');
+  for (const medicineInput of medicines) {
     const existingMedicine = await prisma.medicine.findFirst({
-      where: { name: med.name },
+      where: { name: medicineInput.name },
       select: { id: true },
     });
 
     const medicineData = {
-      name: med.name,
-      category: med.category,
-      stock: med.stock,
-      status:
-        med.stock === 0
-          ? MedicineStatus.OUT_OF_STOCK
-          : med.stock < 50
-            ? MedicineStatus.RESTOCKING
-            : MedicineStatus.IN_STOCK,
-      price: med.price,
-      prescriptionRequired: med.prescriptionRequired,
-      demand: med.demand,
+      name: medicineInput.name,
+      category: medicineInput.category,
+      stock: medicineInput.stock,
+      status: getMedicineStatus(medicineInput.stock),
+      price: medicineInput.price,
+      prescriptionRequired: medicineInput.prescriptionRequired,
+      demand: medicineInput.demand,
     };
 
     if (existingMedicine) {
@@ -188,38 +317,51 @@ async function main() {
     }
   }
 
-  // Create sample appointments
-  console.log('📅 Creating sample appointments...');
-  const patients = await prisma.patient.findMany();
-  const now = new Date();
+  console.log('Ensuring doctor appointments...');
+  const baseDate = new Date();
+  baseDate.setHours(9, 0, 0, 0);
 
-  if (patients.length > 0 && createdDoctors.length > 0) {
-    const appointmentDates = [
-      new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000), // tomorrow
-      new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000), // day after
-      new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000), // yesterday (completed)
-    ];
+  if (createdPatients.length > 0) {
+    for (let index = 0; index < createdDoctors.length; index += 1) {
+      const doctor = createdDoctors[index];
+      const patient = createdPatients[index % createdPatients.length];
 
-    for (let i = 0; i < appointmentDates.length && i < 3; i++) {
-      await prisma.appointment.create({
-        data: {
-          patientId: patients[i % patients.length].id,
-          doctorId: createdDoctors[i].id,
-          date: appointmentDates[i],
-          status: i === 2 ? 'COMPLETED' : i === 0 ? 'CONFIRMED' : 'PENDING',
-          notes: i === 2 ? 'Follow-up required' : undefined,
-          followUpRequired: i === 2,
-        },
+      const pendingDate = new Date(baseDate.getTime());
+      pendingDate.setDate(baseDate.getDate() + ((index % 6) + 1));
+      pendingDate.setHours(9 + (index % 5), 0, 0, 0);
+
+      const confirmedDate = new Date(baseDate.getTime());
+      confirmedDate.setDate(baseDate.getDate() + ((index % 6) + 2));
+      confirmedDate.setHours(11 + (index % 4), 30, 0, 0);
+
+      await ensureAppointmentForDoctor({
+        doctorId: doctor.id,
+        patientId: patient.id,
+        date: pendingDate,
+        status: 'PENDING',
+      });
+
+      await ensureAppointmentForDoctor({
+        doctorId: doctor.id,
+        patientId: patient.id,
+        date: confirmedDate,
+        status: 'CONFIRMED',
+        notes: 'Initial consultation prepared by seed data.',
       });
     }
   }
 
-  console.log('✅ Database seed completed successfully!');
+  console.log('Doctor accounts ready with password:', doctorPasswordPlain);
+  for (const profile of doctorProfiles) {
+    console.log(`- ${profile.name}: ${profile.email}`);
+  }
+
+  console.log('Database seed completed successfully!');
 }
 
 main()
-  .catch((e) => {
-    console.error('❌ Seed error:', e);
+  .catch((error) => {
+    console.error('Seed error:', error);
     process.exit(1);
   })
   .finally(async () => {

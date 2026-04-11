@@ -4,6 +4,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  avatar?: string;
   password: string;
   role: UserRole;
 }
@@ -67,7 +68,8 @@ export interface PrescriptionRequest {
   id: string;
   patientId: string;
   patientName: string;
-  doctorIdNumber: string;
+  doctorId: string;
+  doctorName: string;
   items: PrescriptionRequestItem[];
   fulfillmentType: 'takeaway' | 'delivery';
   deliveryDetails?: {

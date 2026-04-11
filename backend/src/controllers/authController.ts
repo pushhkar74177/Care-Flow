@@ -42,6 +42,7 @@ export const login = async (req: AuthRequest, res: Response) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        avatar: user.avatar,
         role: user.role,
       },
     });
@@ -69,6 +70,7 @@ export const getCurrentUser = async (req: AuthRequest, res: Response) => {
       id: user.id,
       email: user.email,
       name: user.name,
+      avatar: user.avatar,
       role: user.role,
     });
   } catch (error) {
@@ -84,7 +86,7 @@ export const logout = async (_req: AuthRequest, res: Response) => {
 
 export const register = async (req: AuthRequest, res: Response) => {
   try {
-    const { email, password, name, role } = req.body;
+    const { email, password, name, role, age, gender, phone, address, medicalHistory, avatar } = req.body;
 
     if (!email || !password || !name) {
       return res.status(400).json({ error: 'Email, password, and name required' });
@@ -105,6 +107,7 @@ export const register = async (req: AuthRequest, res: Response) => {
         email,
         password: hashedPassword,
         name,
+        avatar: avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
         role: role || 'PATIENT',
       },
     });
@@ -114,9 +117,11 @@ export const register = async (req: AuthRequest, res: Response) => {
       await prisma.patient.create({
         data: {
           userId: user.id,
-          age: 0,
-          gender: '',
-          phone: '',
+          age: Number(age) || 0,
+          gender: gender || '',
+          phone: phone || '',
+          address: address || '',
+          medicalHistory: medicalHistory || '',
         },
       });
     }
@@ -133,6 +138,7 @@ export const register = async (req: AuthRequest, res: Response) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        avatar: user.avatar,
         role: user.role,
       },
     });

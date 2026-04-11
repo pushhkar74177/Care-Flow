@@ -3,11 +3,18 @@ import { PrismaClient } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth.js';
 
 const prisma = new PrismaClient();
+const prismaDb = prisma as any;
 
 interface PrescriptionMedicineInput {
   medicineId: string;
   quantity: number;
   instructions?: string;
+}
+
+interface PrescriptionRequestItemInput {
+  medicineId: string;
+  qty: number;
+  price: number;
 }
 
 // Get prescriptions for patient
@@ -213,6 +220,289 @@ export const getPrescriptionById = async (req: AuthRequest, res: Response) => {
     return res.json(prescription);
   } catch (error) {
     console.error('Get prescription error:', error);
+    return res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// Get prescription requests for current patient
+export const getPatientPrescriptionRequests = async (req: AuthRequest, res: Response) => {
+  try {
+    const patient = await prisma.patient.findUnique({
+      where: { userId: req.user!.id },
+    });
+
+    if (!patient) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    const requests = await prismaDb.prescriptionRequest.findMany({
+      where: { patientId: patient.id },
+      include: {
+        patient: {
+          include: {
+            user: { select: { name: true } },
+          },
+        },
+        doctor: {
+          include: {
+            user: { select: { name: true, email: true } },
+          },
+        },
+        items: {
+          include: {
+            medicine: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return res.json(requests);
+  } catch (error) {
+    console.error('Get patient prescription requests error:', error);
+    return res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// Get all prescription requests for review
+export const getAllPrescriptionRequests = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!['ADMIN', 'PHARMACIST', 'DOCTOR'].includes(req.user?.role || '')) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const where =
+      req.user?.role === 'DOCTOR'
+        ? {
+            doctor: {
+              userId: req.user.id,
+            },
+          }
+        : {};
+
+    const requests = await prismaDb.prescriptionRequest.findMany({
+      where,
+      include: {
+        patient: {
+          include: {
+            user: { select: { name: true, email: true } },
+          },
+        },
+        doctor: {
+          include: {
+            user: { select: { name: true, email: true } },
+          },
+        },
+        items: {
+          include: {
+            medicine: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return res.json(requests);
+  } catch (error) {
+    console.error('Get prescription requests error:', error);
+    return res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// Create prescription request
+export const createPrescriptionRequest = async (req: AuthRequest, res: Response) => {
+  try {
+    if (req.user?.role !== 'PATIENT') {
+      return res.status(403).json({ error: 'Only patients can create prescription requests' });
+    }
+
+    const {
+      doctorId,
+      items,
+      fulfillmentType,
+      deliveryDetails,
+      subTotal,
+      cgst,
+      sgst,
+      total,
+    }: {
+      doctorId?: string;
+      items?: PrescriptionRequestItemInput[];
+      fulfillmentType?: 'takeaway' | 'delivery';
+      deliveryDetails?: {
+        fullName?: string;
+        phone?: string;
+        addressLine1?: string;
+        addressLine2?: string;
+        city?: string;
+        state?: string;
+        pincode?: string;
+      };
+      subTotal?: number;
+      cgst?: number;
+      sgst?: number;
+      total?: number;
+    } = req.body;
+
+    if (!doctorId || !items || items.length === 0 || !fulfillmentType) {
+      return res.status(400).json({ error: 'Missing required request fields' });
+    }
+
+    const doctor = await prisma.doctor.findUnique({
+      where: { id: doctorId },
+    });
+
+    if (!doctor) {
+      return res.status(404).json({ error: 'Doctor not found' });
+    }
+
+    const patient = await prisma.patient.findUnique({
+      where: { userId: req.user.id },
+    });
+
+    if (!patient) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    const medicineIds = items.map((item) => item.medicineId);
+    const medicines = await prisma.medicine.findMany({
+      where: { id: { in: medicineIds } },
+    });
+
+    if (medicines.length !== medicineIds.length) {
+      return res.status(400).json({ error: 'One or more medicines were not found' });
+    }
+
+    const request = await prismaDb.prescriptionRequest.create({
+      data: {
+        patientId: patient.id,
+        doctorId,
+        fulfillmentType: fulfillmentType.toUpperCase() as 'TAKEAWAY' | 'DELIVERY',
+        fullName: deliveryDetails?.fullName,
+        phone: deliveryDetails?.phone,
+        addressLine1: deliveryDetails?.addressLine1,
+        addressLine2: deliveryDetails?.addressLine2,
+        city: deliveryDetails?.city,
+        state: deliveryDetails?.state,
+        pincode: deliveryDetails?.pincode,
+        subTotal: subTotal ?? 0,
+        cgst: cgst ?? 0,
+        sgst: sgst ?? 0,
+        total: total ?? 0,
+        items: {
+          create: items.map((item) => ({
+            medicineId: item.medicineId,
+            quantity: item.qty,
+            price: item.price,
+          })),
+        },
+      },
+      include: {
+        patient: {
+          include: {
+            user: { select: { name: true } },
+          },
+        },
+        doctor: {
+          include: {
+            user: { select: { name: true, email: true } },
+          },
+        },
+        items: {
+          include: {
+            medicine: true,
+          },
+        },
+      },
+    });
+
+    return res.status(201).json(request);
+  } catch (error) {
+    console.error('Create prescription request error:', error);
+    return res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// Update prescription request status
+export const updatePrescriptionRequest = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!['ADMIN', 'PHARMACIST', 'DOCTOR'].includes(req.user?.role || '')) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const { id } = req.params;
+    const { status } = req.body as { status?: 'pending' | 'approved' | 'rejected' };
+
+    if (!status) {
+      return res.status(400).json({ error: 'Status is required' });
+    }
+
+    const existing = await prismaDb.prescriptionRequest.findUnique({
+      where: { id },
+      include: {
+        items: true,
+      },
+    });
+
+    if (!existing) {
+      return res.status(404).json({ error: 'Prescription request not found' });
+    }
+
+    const nextStatus = status.toUpperCase() as 'PENDING' | 'APPROVED' | 'REJECTED';
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const txDb = tx as any;
+      const request = await txDb.prescriptionRequest.update({
+        where: { id },
+        data: {
+          status: nextStatus,
+        },
+        include: {
+          patient: {
+            include: {
+              user: { select: { name: true } },
+            },
+          },
+          doctor: {
+            include: {
+              user: { select: { name: true, email: true } },
+            },
+          },
+          items: {
+            include: {
+              medicine: true,
+            },
+          },
+        },
+      });
+
+      if (existing.status === 'PENDING' && nextStatus === 'APPROVED') {
+        for (const item of existing.items) {
+          const medicine = await tx.medicine.findUnique({
+            where: { id: item.medicineId },
+          });
+
+          if (!medicine) {
+            throw new Error('Medicine not found while approving request');
+          }
+
+          const nextStock = Math.max(medicine.stock - item.quantity, 0);
+          await tx.medicine.update({
+            where: { id: item.medicineId },
+            data: {
+              stock: nextStock,
+              status: nextStock === 0 ? 'OUT_OF_STOCK' : nextStock < 50 ? 'RESTOCKING' : 'IN_STOCK',
+            },
+          });
+        }
+      }
+
+      return request;
+    });
+
+    return res.json(updated);
+  } catch (error) {
+    console.error('Update prescription request error:', error);
     return res.status(500).json({ error: 'Server error' });
   }
 };

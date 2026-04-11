@@ -5,24 +5,29 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { HospitalProvider } from "@/contexts/HospitalContext";
+import Home from "./pages/Home";
 import Login from "./pages/Login";
+import RegisterPatient from "./pages/RegisterPatient";
 import NotFound from "./pages/NotFound";
 import DashboardLayout from "./components/DashboardLayout";
 import PatientDashboard, { PatientDoctors, PatientAppointments, PatientPharmacy } from "./pages/patient/PatientDashboard";
-import DoctorDashboard, { DoctorSchedule, DoctorAppointments } from "./pages/doctor/DoctorDashboard";
+import DoctorDashboard, { DoctorSchedule, DoctorAppointments, DoctorPrescriptions } from "./pages/doctor/DoctorDashboard";
+import { DoctorProfilePage, PatientProfilePage } from "./pages/profile/ProfilePages";
 import AdminDashboard, { AdminDoctors, AdminAppointments, AdminPharmacy, AdminAnalytics } from "./pages/admin/AdminDashboard";
 import PharmacyDashboard, { PharmacyInventory, PharmacyPrescriptions } from "./pages/pharmacy/PharmacyDashboard";
 
 const queryClient = new QueryClient();
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return <div className="min-h-screen bg-background" />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <>{children}</>;
 };
 
 const DashboardRouter: React.FC = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/login" replace />;
 
   const roleRoutes: Record<string, React.ReactNode> = {
@@ -32,6 +37,7 @@ const DashboardRouter: React.FC = () => {
         <Route path="doctors" element={<PatientDoctors />} />
         <Route path="appointments" element={<PatientAppointments />} />
         <Route path="pharmacy" element={<PatientPharmacy />} />
+        <Route path="profile" element={<PatientProfilePage />} />
       </Routes>
     ),
     doctor: (
@@ -39,6 +45,8 @@ const DashboardRouter: React.FC = () => {
         <Route index element={<DoctorDashboard />} />
         <Route path="appointments" element={<DoctorAppointments />} />
         <Route path="schedule" element={<DoctorSchedule />} />
+        <Route path="prescriptions" element={<DoctorPrescriptions />} />
+        <Route path="profile" element={<DoctorProfilePage />} />
       </Routes>
     ),
     admin: (
@@ -75,8 +83,9 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<Navigate to="/login" replace />} />
+              <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<RegisterPatient />} />
               <Route
                 path="/dashboard/*"
                 element={
